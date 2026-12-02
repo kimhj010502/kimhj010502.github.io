@@ -1,11 +1,244 @@
-<!DOCTYPE html>
+
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <title>Object Removal — Qualitative Results</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Training-Free Object Removal via Visual Context Conditioning</title>
+
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; background: white; color: #222; font-family: Arial, sans-serif; line-height: 1.5; }
+main { max-width: 1000px; margin: auto; padding: 28px 16px 48px; }
+
+header { text-align: center; padding: 12px 0 24px; border-bottom: 1px solid #ddd; }
+h1 { font-size: clamp(22px, 4vw, 36px); line-height: 1.25; margin: 0 0 12px; }
+.subtitle { color: #555; font-size: 18px; }
+header p { margin: 16px 0 0; }
+
+h2 { font-size: clamp(20px, 3vw, 26px); margin: 24px 0 14px; text-align: center; }
+h3 { font-size: 19px; margin: 20px 0 10px; text-align: center; }
+
+/* Example selection */
+.selector { padding: 10px 0 24px; border-bottom: 1px solid #ddd; }
+.dataset { margin-bottom: 20px; }
+.dataset:last-child { margin-bottom: 0; }
+
+.thumbnails { display: flex; justify-content: center; gap: 10px; }
+.thumbnail { flex: 0 0 calc((100% - 30px) / 4); max-width: 160px; min-width: 0; padding: 4px; border: 2px solid transparent; border-radius: 5px; background: white; cursor: pointer; font: inherit; color: #555; }
+.thumbnail img { display: block; width: 100%; height: auto; aspect-ratio: 1 / 1; object-fit: contain; }
+.thumbnail span { display: block; margin-top: 5px; font-size: clamp(10px, 2.5vw, 13px); }
+.thumbnail:hover { background: #f3f6fa; }
+.thumbnail.active { border-color: #245b91; background: #edf4fb; color: #245b91; font-weight: bold; }
+.thumbnail:focus-visible { outline: 2px solid #245b91; outline-offset: 3px; }
+
+/* Selected example */
+.results { padding: 8px 0 20px; }
+.result-title { margin: 24px 0 18px; text-align: center; }
+
+.method { margin: 22px 0 0; }
+.method h4 { font-size: 17px; text-align: center; margin: 0 0 8px; }
+
+.tiles { display: flex; justify-content: center; gap: 5px; }
+figure { flex: 0 0 calc((100% - 20px) / 5); min-width: 0; margin: 0; text-align: center; }
+figure a { display: block; }
+figure img, .missing { display: block; width: 100%; height: auto; aspect-ratio: 1 / 1; object-fit: contain; }
+figcaption { font-size: clamp(10px, 2.8vw, 14px); line-height: 1.25; margin-top: 5px; overflow-wrap: anywhere; }
+
+/* Masked input */
+.mask { margin-bottom: 24px; }
+.mask figure { flex-basis: 30%; max-width: 360px; }
+.mask figcaption { font-size: 15px; margin-top: 8px; }
+
+/* Missing results */
+.missing { display: grid; place-items: center; background: #f2f2f2; color: #888; }
+
+footer { text-align: center; color: #666; font-size: 13px; margin-top: 24px; padding-top: 16px; border-top: 1px solid #ddd; }
+
+@media (max-width: 600px) {
+    main { padding: 18px 10px 32px; }
+    .thumbnails { gap: 5px; }
+    .thumbnail { flex-basis: calc((100% - 15px) / 4); padding: 3px; }
+    .method { margin-top: 18px; }
+    .method h4 { font-size: 15px; }
+    .tiles { gap: 4px; }
+    figure { flex-basis: calc((100% - 16px) / 5); }
+    .mask figure { flex-basis: 60%; }
+}
+
+/* Ewha Womans University Color System */
+:root {
+    --ewha-green: #00462A;
+    --ewha-blossom: #FFFDF1;
+    --ewha-grey: #B9B9B9;
+    --ewha-light: #EAF2ED;
+}
+
+header {
+    background: var(--ewha-blossom);
+    border-top: 7px solid var(--ewha-green);
+    border-bottom: 2px solid var(--ewha-green);
+    border-radius: 0;
+    padding: 24px 12px;
+}
+
+h1 { color: var(--ewha-green); }
+
+.dataset h3 { color: var(--ewha-green); }
+
+.result-title { color: var(--ewha-green); }
+
+.selector { border-bottom: 2px solid var(--ewha-green); }
+
+.thumbnail:hover { background: var(--ewha-light); }
+
+.thumbnail.active {
+    border-color: var(--ewha-green);
+    background: var(--ewha-light);
+    color: var(--ewha-green);
+    font-weight: bold;
+}
+
+.thumbnail:focus-visible { outline-color: var(--ewha-green); }
+
+a { color: var(--ewha-green); }
+
+footer { border-top: 1px solid var(--ewha-grey); }
+
+.affiliation {
+    color: var(--ewha-green);
+    font-size: clamp(11px, 2.5vw, 14px);
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    margin-bottom: 12px;
+}
+</style>
 </head>
+
 <body>
-  <h1>Object Removal — Qualitative Results</h1>
-  <p>Qualitative results will be available soon.</p>
+<main>
+
+<header>
+    <h1>Training-Free Object Removal<br>via Visual Context Conditioning</h1>
+    <div class="subtitle">252STG08 김희진</div>
+    <p>Qualitative results on OABench and Multiple-Objects.</p>
+</header>
+
+<section class="selector">
+    <h2>Select an Example</h2>
+    <div id="example-selector"></div>
+</section>
+
+<section class="results" id="results">
+    <h2 class="result-title" id="result-title"></h2>
+    <div id="result-content"></div>
+</section>
+
+<footer>Tap any result to view the full-resolution image.</footer>
+
+</main>
+
+<script>
+const ROOT = "assets/object-removal";
+
+const DATASETS = [
+    { key: "multiple_objects", name: "Multiple-Objects", examples: ["01", "02", "03"] },
+    { key: "oabench", name: "OABench", examples: ["01", "02", "03", "04"] }
+];
+
+const INVERSE_STAGES = [
+    ["base", "Base"],
+    ["init", "Init"],
+    ["init_mlg", "Init+MLG"],
+    ["opt", "Opt"],
+    ["opt_mlg", "Opt+MLG"]
+];
+
+const OBJECT_STAGES = [
+    ["base", "Base"],
+    ["init", "Init"],
+    ["opt", "Opt"]
+];
+
+const METHODS = [
+    { name: "SILO", stages: INVERSE_STAGES },
+    { name: "FCS", stages: INVERSE_STAGES },
+    { name: "AttentiveEraser", stages: OBJECT_STAGES },
+    { name: "AdaEraser", stages: OBJECT_STAGES },
+    { name: "SD-Inpaint", stages: [["base", "Base"], ["clipaway", "CLIPAway"], ["init", "Init"], ["opt", "Opt"]] }
+];
+
+function createFigure(path, label) {
+    return `
+        <figure>
+            <a href="${path}" target="_blank" rel="noopener">
+                <img src="${path}" alt="${label}" width="512" height="512" loading="lazy" decoding="async" onerror="handleMissing(this)">
+            </a>
+            <figcaption>${label}</figcaption>
+        </figure>
+    `;
+}
+
+function handleMissing(img) {
+    const placeholder = document.createElement("div");
+    placeholder.className = "missing";
+    placeholder.textContent = "—";
+    placeholder.setAttribute("aria-label", "Result unavailable");
+    img.parentElement.replaceWith(placeholder);
+}
+
+function createSelector() {
+    const selector = document.getElementById("example-selector");
+
+    selector.innerHTML = DATASETS.map(dataset => `
+        <div class="dataset">
+            <h3>${dataset.name}</h3>
+            <div class="thumbnails">
+                ${dataset.examples.map((id, index) => `
+                    <button type="button" class="thumbnail" data-dataset="${dataset.key}" data-example="${id}" aria-pressed="false" onclick="showExample('${dataset.key}', '${id}')">
+                        <img src="${ROOT}/${dataset.key}/${id}/mask_overlay.webp" alt="${dataset.name} Example ${index + 1}" width="512" height="512">
+                        <span>Example ${index + 1}</span>
+                    </button>
+                `).join("")}
+            </div>
+        </div>
+    `).join("");
+}
+
+function showExample(datasetKey, exampleId) {
+    const dataset = DATASETS.find(item => item.key === datasetKey);
+    const exampleNumber = dataset.examples.indexOf(exampleId) + 1;
+    const basePath = `${ROOT}/${datasetKey}/${exampleId}`;
+
+    document.querySelectorAll(".thumbnail").forEach(button => {
+        const active = button.dataset.dataset === datasetKey && button.dataset.example === exampleId;
+        button.classList.toggle("active", active);
+        button.setAttribute("aria-pressed", String(active));
+    });
+
+    document.getElementById("result-title").textContent = `${dataset.name} — Example ${exampleNumber}`;
+
+    const maskedInput = `
+        <div class="tiles mask">
+            ${createFigure(`${basePath}/mask_overlay.webp`, "Masked Input")}
+        </div>
+    `;
+
+    const methodResults = METHODS.map(method => `
+        <div class="method">
+            <h4>${method.name}</h4>
+            <div class="tiles">
+                ${method.stages.map(([stage, label]) => createFigure(`${basePath}/${method.name}/${stage}.webp`, label)).join("")}
+            </div>
+        </div>
+    `).join("");
+
+    document.getElementById("result-content").innerHTML = maskedInput + methodResults;
+}
+
+createSelector();
+showExample("multiple_objects", "01");
+</script>
+
 </body>
 </html>
